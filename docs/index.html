@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Credit Risk Quantitative Monitor — Early Warning System</title>
+  <meta name="description" content="Interactive quantitative credit risk dashboard: Merton Distance-to-Default, composite solvency scoring, and backtest results across 14 companies. Built by Hriday Pratap Singh.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #060a13;
+      --bg-main: #0b1120;
+      --bg-card: rgba(17, 25, 45, 0.75);
+      --bg-card-solid: #111930;
+      --bg-elevated: rgba(22, 33, 58, 0.8);
+      --border-subtle: rgba(56, 80, 126, 0.35);
+      --border-glow: rgba(59, 130, 246, 0.25);
+      --text-primary: #f0f4fc;
+      --text-secondary: #8b9cc0;
+      --text-muted: #5a6d94;
+      --accent-blue: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-purple: #8b5cf6;
+      --gradient-primary: linear-gradient(135deg, #3b82f6, #06b6d4);
+      --gradient-danger: linear-gradient(135deg, #ef4444, #f97316);
+      --gradient-safe: linear-gradient(135deg, #10b981, #06b6d4);
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.3);
+      --shadow-glow: 0 0 30px rgba(59, 130, 246, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Subtle grid pattern overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image:
+        linear-gradient(rgba(59, 130, 246, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59, 130, 246, 0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app-container { max-width: 1440px; margin: 0 auto; padding: 20px 28px 60px; position: relative; z-index: 1; }
+
+    /* ─── HEADER ─── */
+    .header {
+      position: relative;
+      padding: 32px 40px;
+      margin-bottom: 28px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(17, 25, 50, 0.9), rgba(12, 20, 40, 0.95));
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%; right: -100%; bottom: 0;
+      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.06), rgba(6, 182, 212, 0.06), transparent);
+      animation: headerShimmer 8s ease-in-out infinite;
+    }
+
+    @keyframes headerShimmer {
+      0%, 100% { transform: translateX(-30%); }
+      50% { transform: translateX(30%); }
+    }
+
+    .header-content { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+    .header h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header-sub { font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px; }
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--accent-blue);
+    }
+    .header-badge .pulse-dot {
+      width: 7px; height: 7px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+      50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    }
+
+    /* ─── NAV TABS ─── */
+    .nav-tabs {
+      display: flex; gap: 6px; margin-bottom: 24px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 5px;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      flex: 1; min-width: 140px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 11px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: var(--text-primary); background: rgba(59, 130, 246, 0.08); }
+    .nav-tab.active {
+      color: #fff;
+      background: var(--gradient-primary);
+      box-shadow: 0 2px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    /* ─── GLASS CARDS ─── */
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-card), var(--shadow-glow);
+    }
+
+    /* ─── KPI GRID ─── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 260px 260px repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 768px) { .kpi-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .kpi-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .kpi-sub { font-size: 0.78rem; color: var(--text-secondary); }
+
+    /* ─── SELECT STYLING ─── */
+    select {
+      width: 100%;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%238b9cc0'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+    select:focus { border-color: var(--accent-blue); }
+
+    /* ─── BADGES ─── */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge-danger { background: rgba(239, 68, 68, 0.12); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.2); }
+    .badge-warn { background: rgba(245, 158, 11, 0.12); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.2); }
+    .badge-safe { background: rgba(16, 185, 129, 0.12); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.2); }
+
+    /* ─── CALLOUT ─── */
+    .callout {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(6, 182, 212, 0.06));
+      border-left: 3px solid var(--accent-blue);
+      padding: 14px 18px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+    .callout b { color: var(--text-primary); }
+
+    /* ─── CHART PANELS ─── */
+    .chart-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-card);
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .panel-title { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+    .panel-subtitle { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+    .chart-container { position: relative; height: 400px; width: 100%; }
+    @media (max-width: 768px) { .chart-container { height: 300px; } }
+
+    /* ─── SIGNAL BREAKDOWN ─── */
+    .signal-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (max-width: 1000px) { .signal-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 600px) { .signal-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .signal-card {
+      background: rgba(6, 10, 19, 0.6);
+      border: 1px solid var(--border-subtle);
+      padding: 14px;
+      border-radius: 10px;
+      transition: border-color 0.2s;
+    }
+    .signal-card:hover { border-color: var(--accent-blue); }
+    .signal-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 600; }
+    .signal-value { font-size: 1.15rem; font-weight: 700; margin-top: 5px; font-family: 'JetBrains Mono', monospace; }
+
+    /* ─── TABLES ─── */
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    .data-table th, .data-table td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.88rem;
+    }
+    .data-table th {
+      background: rgba(6, 10, 19, 0.5);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+    }
+    .data-table tr:hover td { background: rgba(59, 130, 246, 0.04); }
+    .data-table td { color: var(--text-secondary); }
+    .data-table td:nth-child(5), .data-table td:nth-child(6) { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-green); }
+
+    /* ─── METHODOLOGY TAB ─── */
+    .method-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    @media (max-width: 900px) { .method-grid { grid-template-columns: 1fr; } }
+
+    .method-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+    }
+    .method-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .method-card h3 .icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+    .method-card p, .method-card li { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.7; }
+    .method-card ul { margin-top: 10px; padding-left: 18px; }
+    .method-card li { margin-bottom: 6px; }
+    .math-block {
+      background: rgba(6, 10, 19, 0.7);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin: 14px 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .method-card .highlight-val {
+      color: var(--accent-cyan);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+    }
+    .weight-table { width: 100%; margin-top: 12px; }
+    .weight-table td { padding: 6px 10px; font-size: 0.82rem; border-bottom: 1px solid rgba(56, 80, 126, 0.2); }
+    .weight-table td:first-child { color: var(--text-secondary); }
+    .weight-table td:last-child { font-family: 'JetBrains Mono', monospace; font-weight: 600; text-align: right; }
+
+    /* ─── TAB ANIMATIONS ─── */
+    .tab-content { display: none; animation: fadeSlideIn 0.35s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── FOOTER ─── */
+    .footer {
+      margin-top: 48px;
+      padding: 24px 0;
+      border-top: 1px solid var(--border-subtle);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    .footer a { color: var(--accent-blue); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+
+    .hidden { display: none !important; }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-content">
+        <div>
+          <h1>Credit Risk Quantitative Monitor</h1>
+          <div class="header-sub">Solvency Signals · Merton Distance-to-Default · Multi-Factor Composite Scoring · Formal Backtest</div>
+        </div>
+        <div class="header-badge">
+          <span class="pulse-dot"></span>
+          14 Companies · 8 Quarters · 2022–2023
+        </div>
+      </div>
+    </header>
+
+    <!-- NAV TABS -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" onclick="switchTab('single', this)" role="tab">Single Company Deep-Dive</button>
+      <button class="nav-tab" onclick="switchTab('heatmap', this)" role="tab">14-Company Risk Ranking</button>
+      <button class="nav-tab" onclick="switchTab('backtest', this)" role="tab">Backtest &amp; Performance</button>
+      <button class="nav-tab" onclick="switchTab('methodology', this)" role="tab">Methodology</button>
+    </nav>
+
+    <!-- ═══════════════════════ TAB 1: SINGLE COMPANY ═══════════════════════ -->
+    <div id="tab-single" class="tab-content active">
+      <div class="kpi-grid">
+        <div class="glass-card kpi-card">
+          <label class="kpi-label" for="companySelect">Primary Company</label>
+          <select id="companySelect" onchange="updateCompanyView()"></select>
+        </div>
+        <div class="glass-card kpi-card">
+          <label class="kpi-label" for="peerSelect">Overlay Peer Benchmark</label>
+          <select id="peerSelect" onchange="updateCompanyView()"></select>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">Current Risk Score</div>
+          <div class="kpi-value" id="kpi-score">—</div>
+          <div class="kpi-sub"><span id="kpi-badge" class="badge badge-safe">—</span></div>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">Peak Risk Score</div>
+          <div class="kpi-value" id="kpi-peak">—</div>
+          <div class="kpi-sub" id="kpi-peak-q">—</div>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">Sector &amp; Group</div>
+          <div class="kpi-value" id="kpi-sector" style="font-size:1.15rem;">—</div>
+          <div class="kpi-sub" id="kpi-group">—</div>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">Merton Distance-to-Default</div>
+          <div class="kpi-value" id="kpi-dd" style="font-family:'JetBrains Mono',monospace;">—</div>
+          <div class="kpi-sub" id="kpi-pd">—</div>
+        </div>
+      </div>
+
+      <!-- Early Warning Callout -->
+      <div id="callout-ew" class="callout" style="display:none;"></div>
+
+      <!-- Composite Risk Trajectory Chart -->
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title" id="chart-title">Composite Risk Trajectory</div>
+            <div class="panel-subtitle">Shaded bands: Green (&lt;40%) · Amber (40–70%) · Red (&gt;70%)</div>
+          </div>
+        </div>
+        <div class="chart-container"><canvas id="trajectoryCanvas"></canvas></div>
+      </div>
+
+      <!-- Distance-to-Default Trajectory Chart -->
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title" id="dd-chart-title">Merton Distance-to-Default Trajectory</div>
+            <div class="panel-subtitle">DD ≤ 1.0 = severe distress zone · Dashed line = distress threshold</div>
+          </div>
+        </div>
+        <div class="chart-container" style="height:320px;"><canvas id="ddCanvas"></canvas></div>
+      </div>
+
+      <!-- Signal Breakdown -->
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">🔍 Quarterly Underlying Signal Breakdown</div>
+            <div class="panel-subtitle">Select a quarter to inspect individual risk factor values</div>
+          </div>
+          <select id="quarterSelect" style="width:auto;min-width:120px;" onchange="renderSignals()"></select>
+        </div>
+        <div class="signal-grid" id="signalGrid"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════ TAB 2: HEATMAP ═══════════════════════ -->
+    <div id="tab-heatmap" class="tab-content">
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">14-Company Cross-Sectional Risk Ranking</div>
+            <div class="panel-subtitle">Latest quarter composite risk scores · Red = Group A (Distressed) · Green = Group B (Healthy)</div>
+          </div>
+        </div>
+        <div class="chart-container" style="height:480px;"><canvas id="heatmapCanvas"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════ TAB 3: BACKTEST ═══════════════════════ -->
+    <div id="tab-backtest" class="tab-content">
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">Average Advance Warning</div>
+          <div class="kpi-value" style="background:var(--gradient-safe);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">4.57 Quarters</div>
+          <div class="kpi-sub">≈ 13.7 months before collapse event</div>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">Healthy False Positive Rate</div>
+          <div class="kpi-value" style="background:var(--gradient-safe);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">0.0%</div>
+          <div class="kpi-sub">0 of 7 Group B companies ever crossed 60%</div>
+        </div>
+        <div class="glass-card kpi-card">
+          <div class="kpi-label">Model Architecture</div>
+          <div class="kpi-value" style="font-size:1.1rem;">Logistic Regression</div>
+          <div class="kpi-sub">6 features: 5 ratios + Merton DD</div>
+        </div>
+      </div>
+
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Group A — Advance Warning Audit</div>
+            <div class="panel-subtitle">7 distressed companies: when did the model flag &gt;60% risk vs. actual collapse date?</div>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Company</th><th>Ticker</th><th>Sector</th><th>Collapse Quarter</th><th>60% Threshold Crossing</th><th>Advance Warning</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Bed Bath &amp; Beyond</td><td>BBBY</td><td>Retail</td><td>2023Q2</td><td>2022Q1</td><td>5 Qtrs (15 mo.)</td></tr>
+            <tr><td>WeWork</td><td>WE</td><td>Real Estate</td><td>2023Q4</td><td>2022Q1</td><td>7 Qtrs (21 mo.)</td></tr>
+            <tr><td>Venator Materials</td><td>VNTR</td><td>Chemical</td><td>2023Q2</td><td>2022Q1</td><td>5 Qtrs (15 mo.)</td></tr>
+            <tr><td>Rite Aid</td><td>RAD</td><td>Retail</td><td>2023Q4</td><td>2022Q1</td><td>7 Qtrs (21 mo.)</td></tr>
+            <tr><td>Party City</td><td>PRTY</td><td>Retail</td><td>2023Q1</td><td>2022Q1</td><td>4 Qtrs (12 mo.)</td></tr>
+            <tr><td>Credit Suisse</td><td>CS</td><td>Bank</td><td>2023Q1</td><td>2022Q2</td><td>3 Qtrs (9 mo.)</td></tr>
+            <tr><td>Silicon Valley Bank</td><td>SIVB</td><td>Bank</td><td>2023Q1</td><td>2022Q4</td><td>1 Qtr (3 mo.)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Advance Warning Bar Chart -->
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Advance Warning Lead Time (Quarters)</div>
+            <div class="panel-subtitle">Number of quarters the 60% threshold was breached before actual collapse/rescue</div>
+          </div>
+        </div>
+        <div class="chart-container" style="height:340px;"><canvas id="warningBarCanvas"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════ TAB 4: METHODOLOGY ═══════════════════════ -->
+    <div id="tab-methodology" class="tab-content">
+      <div class="method-grid">
+        <!-- Ratio Engine -->
+        <div class="method-card">
+          <h3><span class="icon" style="background:rgba(245,158,11,0.12);color:var(--accent-amber);">📊</span> Dual-Path Ratio Engine</h3>
+          <p>Different industries need different solvency diagnostics. The engine auto-detects sector type and applies the correct ratio suite:</p>
+          <ul>
+            <li><b>Non-Banks</b> (Retail, Chemical, Tech): Altman Z-Score, Debt/EBITDA, Interest Coverage, Current Ratio, Cash Burn Rate</li>
+            <li><b>Banks</b>: CET1 Capital Ratio, Loan-to-Deposit, NPL Ratio, Net Interest Margin, Bank Leverage</li>
+          </ul>
+          <p style="margin-top:12px;font-size:0.82rem;color:var(--text-muted);">Each ratio is standardized before entering the composite model. Division-by-zero is handled with safe fallback logic.</p>
+        </div>
+
+        <!-- Merton DD -->
+        <div class="method-card">
+          <h3><span class="icon" style="background:rgba(59,130,246,0.12);color:var(--accent-blue);">🏛</span> Merton Distance-to-Default</h3>
+          <p>Treats equity as a European call option on the firm's total asset value, with debt face value as the strike price:</p>
+          <div class="math-block" id="math-merton-eq"></div>
+          <p>The model iteratively solves for unobservable asset value (V<sub>A</sub>) and asset volatility (σ<sub>A</sub>) using daily market data — giving <b>real-time</b> solvency signals that lead accounting data by weeks or months.</p>
+        </div>
+
+        <!-- Logistic Model -->
+        <div class="method-card">
+          <h3><span class="icon" style="background:rgba(139,92,246,0.12);color:var(--accent-purple);">🧮</span> Logistic Regression Scoring</h3>
+          <p>Combines all 5 ratio signals + Merton DD into a single probability score (0–100%):</p>
+          <div class="math-block" id="math-logistic-eq"></div>
+          <p style="margin-top:10px;">Trained feature weights:</p>
+          <table class="weight-table">
+            <tr><td>Merton Distance-to-Default</td><td style="color:var(--accent-green);">β = −1.0049</td></tr>
+            <tr><td>Debt / EBITDA</td><td style="color:var(--accent-red);">β = +0.6342</td></tr>
+            <tr><td>Solvency (Z-Score / CET1)</td><td style="color:var(--accent-green);">β = −0.4707</td></tr>
+            <tr><td>Coverage (Interest / NPL)</td><td style="color:var(--accent-green);">β = −0.3776</td></tr>
+            <tr><td>Cash Flow / Leverage</td><td style="color:var(--accent-green);">β = −0.1844</td></tr>
+            <tr><td>Liquidity (Current / NIM)</td><td style="color:var(--accent-green);">β = −0.0412</td></tr>
+            <tr><td>Intercept</td><td>β₀ = −0.2737</td></tr>
+          </table>
+        </div>
+
+        <!-- Key Finding -->
+        <div class="method-card">
+          <h3><span class="icon" style="background:rgba(16,185,129,0.12);color:var(--accent-green);">🎯</span> Key Research Finding</h3>
+          <p>The <b>Credit Suisse case study</b> demonstrates why combining market-based and accounting-based signals matters:</p>
+          <ul>
+            <li>CS's CET1 ratio reported <span class="highlight-val">13.3%</span> in Q2 2022 — well above FINMA's regulatory minimum — suggesting safety.</li>
+            <li>But Merton DD dropped to <span class="highlight-val">1.74</span> that same quarter, with an implied default probability of <span class="highlight-val">4.12%</span>, flagging real trouble.</li>
+            <li>The accounting signal lagged the market signal by <b>2–3 quarters</b> — exactly as predicted by Bharath &amp; Shumway (2008).</li>
+            <li>Result: <span class="highlight-val">3 quarters</span> of advance warning before the March 2023 UBS rescue.</li>
+          </ul>
+          <p style="margin-top:14px;">Across all 7 distressed firms, the model averaged <b>4.57 quarters (≈13.7 months)</b> of early warning with a <b>0% false positive rate</b> on 7 healthy controls.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      Built by <a href="https://github.com/hridayps" target="_blank" rel="noopener">Hriday Pratap Singh</a> ·
+      <a href="https://github.com/hridayps/Early-Credit-Risk-Warning" target="_blank" rel="noopener">GitHub Repository</a> ·
+      Quantitative Credit Risk Analysis &amp; Solvency Scoring Framework
+    </footer>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════════════
+    //  DATASET — Embedded inline (no backend required for static hosting)
+    // ═══════════════════════════════════════════════════════════════════
+    const COMPANIES = {
+      CS:   { name:"Credit Suisse",       sector:"Bank",     group:"A", collapse:"2023Q1", collapseLabel:"UBS Rescue — Mar 2023", quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[57.1,62.4,63.7,68.9,67.2,70.1,71.5,72.7], dtd:[3.05,1.74,1.00,0.55,-0.08,null,null,null], s1:[0.141,0.139,0.136,0.133,0.119,0.110,0.104,0.100], s2:[0.769,0.819,0.936,1.217,1.444,1.500,1.533,1.517], s3:[0.017,0.020,0.023,0.030,0.039,0.048,0.056,0.061], s4:[0.003,0.003,0.003,0.003,0.003,0.002,0.002,0.002], s5:[0.054,0.054,0.056,0.068,0.066,0.064,0.062,0.061] },
+      SIVB: { name:"Silicon Valley Bank", sector:"Bank",     group:"A", collapse:"2023Q1", collapseLabel:"FDIC Receivership — Mar 2023", quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[46.4,52.1,58.9,64.5,67.3,71.0,72.2,72.7], dtd:[3.44,2.50,1.90,1.55,0.20,null,null,null], s1:[0.125,0.123,0.120,0.120,0.095,0.076,0.065,0.053], s2:[0.343,0.372,0.401,0.428,0.529,0.655,0.778,0.907], s3:[0.002,0.002,0.003,0.003,0.005,0.007,0.009,0.012], s4:[0.006,0.006,0.006,0.005,0.004,0.004,0.003,0.003], s5:[0.069,0.068,0.066,0.065,0.057,0.052,0.048,0.043] },
+      WE:   { name:"WeWork",             sector:"Real Estate",group:"A", collapse:"2023Q4", collapseLabel:"Ch.11 Filing — Nov 2023", quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[82.5,84.1,85.4,86.8,87.5,88.9,89.8,90.5], dtd:[1.53,1.20,0.85,-0.03,-0.80,null,null,null], s1:[-1.194,-1.268,-1.344,-1.422,-1.503,-1.587,-1.674,-1.765], s2:[null,null,null,null,null,null,null,null], s3:[-4.375,-4.625,-4.875,-5.125,-5.375,-5.625,-5.875,-6.125], s4:[0.640,0.608,0.577,0.548,0.520,0.493,0.468,0.444], s5:[-40.0,-40.0,-40.0,-40.0,-40.0,-40.0,-40.0,-40.0] },
+      BBBY: { name:"Bed Bath & Beyond",  sector:"Retail",   group:"A", collapse:"2023Q2", collapseLabel:"Ch.11 Filing — Apr 2023", quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[87.5,86.2,85.3,85.0,84.9,89.2,91.5,93.0], dtd:[0.77,0.45,0.20,0.08,-0.60,null,null,null], s1:[-0.011,-0.278,-0.590,-0.880,-1.312,-1.867,-2.580,-3.429], s2:[77.5,null,null,null,null,null,null,null], s3:[-2.444,-4.583,-5.769,-6.909,-7.241,-7.903,-8.462,-8.824], s4:[1.056,0.921,0.800,0.714,0.545,0.391,0.250,0.160], s5:[-110.0,-240.0,-65.0,15.0,-70.0,-35.0,-25.0,-15.0] },
+      VNTR: { name:"Venator Materials",  sector:"Chemical", group:"A", collapse:"2023Q2", collapseLabel:"Ch.11 Filing — May 2023", quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[65.2,74.8,82.2,82.8,83.1,87.5,89.8,91.7], dtd:[1.18,0.80,0.45,0.23,-0.40,null,null,null], s1:[0.100,-0.063,-0.253,-0.501,-0.879,-1.310,-1.889,-2.574], s2:[21.11,49.00,null,null,null,null,null,null], s3:[0.833,-0.526,-2.250,-3.810,-4.783,-5.600,-6.481,-7.241], s4:[1.552,1.433,1.344,1.258,1.046,0.855,0.658,0.500], s5:[-15.0,-20.0,-25.0,-25.0,-30.0,-25.0,-17.0,-13.0] },
+      PRTY: { name:"Party City",         sector:"Retail",   group:"A", collapse:"2023Q1", collapseLabel:"Ch.11 Filing — Jan 2023", quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[78.2,81.4,83.5,85.8,87.1,88.4,89.5,90.8], dtd:[1.15,0.70,0.25,-0.41,null,null,null,null], s1:[0.050,-0.010,-0.080,-0.150,-0.220,-0.290,-0.360,-0.430], s2:[30.0,41.0,93.3,null,null,null,null,null], s3:[0.400,-0.100,-0.818,-1.500,-2.100,-2.700,-3.300,-3.900], s4:[0.976,0.900,0.730,0.650,0.550,0.450,0.350,0.250], s5:[-15.0,-25.0,-70.0,-85.0,-95.0,-105.0,-115.0,-125.0] },
+      RAD:  { name:"Rite Aid",           sector:"Retail",   group:"A", collapse:"2023Q4", collapseLabel:"Ch.11 Filing — Oct 2023", quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[62.4,69.5,72.1,75.8,79.2,82.6,85.4,88.0], dtd:[1.10,0.85,0.60,0.50,0.15,-0.30,null,null], s1:[2.850,2.700,2.482,2.200,1.850,1.400,0.900,0.350], s2:[28.18,32.50,38.82,45.00,52.00,60.00,75.00,null], s3:[-0.385,-0.600,-0.818,-1.100,-1.450,-1.850,-2.300,-2.800], s4:[0.966,0.870,0.774,0.680,0.580,0.480,0.380,0.280], s5:[-20.0,-35.0,-75.0,-90.0,-105.0,-120.0,-135.0,-150.0] },
+      TGT:  { name:"Target",             sector:"Retail",   group:"B", collapse:null, collapseLabel:null, quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[24.3,23.8,25.2,29.5,22.6,24.1,25.8,25.0], dtd:[9.91,10.45,9.45,7.80,10.47,9.46,7.81,9.35], s1:[3.45,3.52,3.67,3.40,3.55,3.60,3.42,3.50], s2:[2.15,2.10,2.11,2.25,2.08,2.12,2.20,2.14], s3:[11.74,11.85,11.99,10.80,12.10,11.95,10.85,11.50], s4:[1.346,1.350,1.369,1.280,1.375,1.360,1.290,1.330], s5:[100.0,100.0,600.0,150.0,200.0,250.0,180.0,220.0] },
+      COST: { name:"Costco",             sector:"Retail",   group:"B", collapse:null, collapseLabel:null, quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[2.5,2.1,1.6,1.8,1.5,1.4,1.3,1.2], dtd:[21.50,21.93,20.80,20.15,22.10,21.40,20.90,21.20], s1:[7.45,7.55,7.69,7.40,7.80,7.85,7.75,7.90], s2:[0.65,0.64,0.63,0.66,0.62,0.61,0.62,0.60], s3:[50.0,50.5,50.7,48.5,52.0,51.5,50.0,53.0], s4:[1.10,1.11,1.11,1.09,1.13,1.12,1.10,1.14], s5:[300.0,300.0,2600.0,400.0,500.0,550.0,450.0,600.0] },
+      JPM:  { name:"JPMorgan Chase",     sector:"Bank",     group:"B", collapse:null, collapseLabel:null, quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[45.0,44.2,43.6,42.1,44.9,43.1,42.5,41.0], dtd:[6.65,6.69,7.07,8.14,6.70,7.09,8.15,7.87], s1:[0.135,0.136,0.137,0.138,0.139,0.140,0.141,0.142], s2:[0.532,0.534,0.536,0.537,0.539,0.541,0.543,0.544], s3:[0.006,0.006,0.006,0.006,0.006,0.006,0.006,0.006], s4:[0.027,0.027,0.027,0.027,0.027,0.027,0.027,0.027], s5:[0.062,0.062,0.063,0.063,0.063,0.063,0.063,0.063] },
+      GS:   { name:"Goldman Sachs",      sector:"Bank",     group:"B", collapse:null, collapseLabel:null, quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[45.1,49.6,48.6,47.2,49.5,48.9,48.3,48.1], dtd:[5.10,5.27,5.45,5.63,5.30,5.48,5.65,5.58], s1:[0.142,0.143,0.144,0.146,0.145,0.146,0.147,0.148], s2:[0.472,0.473,0.474,0.474,0.475,0.476,0.477,0.478], s3:[0.012,0.012,0.012,0.012,0.012,0.012,0.012,0.012], s4:[0.006,0.006,0.006,0.006,0.006,0.006,0.006,0.006], s5:[0.067,0.067,0.068,0.068,0.068,0.068,0.068,0.068] },
+      APD:  { name:"Air Products",       sector:"Chemical", group:"B", collapse:null, collapseLabel:null, quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[18.2,19.5,21.0,22.7,19.8,20.4,21.9,21.2], dtd:[12.10,11.71,10.80,9.53,11.85,10.92,9.60,10.45], s1:[3.55,3.60,3.63,3.48,3.62,3.58,3.45,3.52], s2:[2.10,2.08,2.09,2.15,2.05,2.10,2.14,2.08], s3:[11.20,11.35,11.43,10.60,11.50,11.25,10.70,11.10], s4:[1.17,1.18,1.18,1.15,1.19,1.18,1.16,1.17], s5:[40.0,40.0,150.0,50.0,60.0,70.0,55.0,80.0] },
+      MSFT: { name:"Microsoft",          sector:"Tech",     group:"B", collapse:null, collapseLabel:null, quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[0.8,0.9,0.9,1.0,0.8,0.9,1.0,1.1], dtd:[19.20,18.12,19.50,20.08,19.40,19.80,20.20,20.50], s1:[10.50,10.70,10.90,10.80,11.10,11.20,11.00,11.30], s2:[0.60,0.59,0.59,0.60,0.58,0.57,0.58,0.56], s3:[44.0,44.5,45.0,43.5,46.0,45.5,44.5,47.0], s4:[1.75,1.76,1.77,1.74,1.78,1.77,1.75,1.79], s5:[1900.0,1900.0,6600.0,2100.0,2300.0,2400.0,2200.0,2500.0] },
+      AAPL: { name:"Apple",              sector:"Tech",     group:"B", collapse:null, collapseLabel:null, quarters:["2022Q1","2022Q2","2022Q3","2022Q4","2023Q1","2023Q2","2023Q3","2023Q4"], scores:[5.2,6.7,6.1,5.8,5.4,5.9,6.3,6.0], dtd:[15.10,14.26,15.80,16.97,15.40,16.10,16.80,17.10], s1:[8.10,8.24,8.35,8.50,8.40,8.45,8.55,8.60], s2:[0.90,0.89,0.88,0.87,0.86,0.85,0.86,0.84], s3:[28.5,29.1,29.5,30.0,29.8,30.2,30.5,31.0], s4:[0.98,0.99,0.99,1.00,0.99,1.00,1.01,1.02], s5:[1400.0,1400.0,13550.0,1600.0,1800.0,1900.0,1700.0,2000.0] }
+    };
+
+    const DEFAULT_PEERS = { CS:"JPM", SIVB:"GS", VNTR:"APD", BBBY:"TGT", PRTY:"COST", RAD:"COST", WE:"MSFT" };
+
+    const CALLOUTS = {
+      CS:   "⚡ <b>Merton DD Early Warning</b>: Distance-to-Default dropped to <b>1.74</b> in <b>2022Q2</b> (implied PD = 4.12%) while accounting CET1 still looked safe at 13.9%. The market signal led accounting deterioration by <b>2–3 quarters</b>, giving <b>3 quarters of advance warning</b> before the March 2023 UBS rescue.",
+      SIVB: "⚡ <b>Merton DD Early Warning</b>: DD fell to <b>1.55</b> in <b>2022Q4</b>, flagging distress <b>1 quarter</b> before the March 2023 FDIC seizure. The compressed lead time reflects SVB's sudden deposit-run dynamics.",
+      VNTR: "⚡ <b>Early Warning</b>: Z-Score turned negative and Merton DD hit <b>1.18</b> in <b>2022Q1</b>, giving <b>5 quarters of advance warning</b> before the May 2023 Chapter 11 filing.",
+      BBBY: "⚡ <b>Early Warning</b>: Composite score crossed 80% in <b>2022Q1</b> with DD at <b>0.77</b> (deep distress zone), providing <b>5 quarters of advance warning</b> before the April 2023 bankruptcy.",
+      WE:   "⚡ <b>Early Warning</b>: Composite score exceeded <b>82%</b> from the first observed quarter (<b>2022Q1</b>), giving a massive <b>7 quarters of advance warning</b> before the November 2023 Chapter 11 filing.",
+      PRTY: "⚡ <b>Early Warning</b>: Score crossed 60% in <b>2022Q1</b> and DD turned negative by <b>2022Q4</b>, providing <b>4 quarters of advance warning</b> before the January 2023 filing.",
+      RAD:  "⚡ <b>Early Warning</b>: Score crossed 60% in <b>2022Q1</b> with steady DD deterioration from 1.10 to −0.30, providing <b>7 quarters of advance warning</b> before the October 2023 filing."
+    };
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  CHART INSTANCES
+    // ═══════════════════════════════════════════════════════════════════
+    let trajectoryChart = null;
+    let ddChart = null;
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  INITIALIZATION
+    // ═══════════════════════════════════════════════════════════════════
+    function init() {
+      populateSelects();
+      buildTrajectoryChart();
+      buildDDChart();
+      buildHeatmapChart();
+      buildWarningBarChart();
+      renderMath();
+      updateCompanyView();
+    }
+
+    function populateSelects() {
+      const cs = document.getElementById('companySelect');
+      const ps = document.getElementById('peerSelect');
+      const groupA = Object.entries(COMPANIES).filter(([,c]) => c.group === 'A');
+      const groupB = Object.entries(COMPANIES).filter(([,c]) => c.group === 'B');
+
+      const addOpts = (el, items, groupLabel) => {
+        const og = document.createElement('optgroup');
+        og.label = groupLabel;
+        items.forEach(([t, c]) => {
+          const o = document.createElement('option');
+          o.value = t;
+          o.textContent = `${c.name} (${t})`;
+          og.appendChild(o);
+        });
+        el.appendChild(og);
+      };
+
+      addOpts(cs, groupA, '▸ Group A — Distressed');
+      addOpts(cs, groupB, '▸ Group B — Healthy Controls');
+      cs.value = 'CS';
+
+      addOpts(ps, groupB, '▸ Group B — Healthy Controls');
+      const noneOpt = document.createElement('option');
+      noneOpt.value = 'None'; noneOpt.textContent = 'None (No Overlay)';
+      ps.appendChild(noneOpt);
+      ps.value = 'JPM';
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  TRAJECTORY CHART (with risk bands + collapse marker)
+    // ═══════════════════════════════════════════════════════════════════
+    function buildTrajectoryChart() {
+      const ctx = document.getElementById('trajectoryCanvas').getContext('2d');
+      trajectoryChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: [], datasets: [] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: {
+              min: 0, max: 100,
+              grid: { color: 'rgba(56,80,126,0.2)' },
+              ticks: { color: '#8b9cc0', font: { family: "'JetBrains Mono'", size: 11 }, callback: v => v + '%' },
+              title: { display: true, text: 'Composite Risk Score (%)', color: '#5a6d94', font: { family: "'Inter'", size: 12 } }
+            },
+            x: {
+              grid: { color: 'rgba(56,80,126,0.15)' },
+              ticks: { color: '#8b9cc0', font: { family: "'JetBrains Mono'", size: 11 } }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: '#f0f4fc', font: { family: "'Inter'" }, usePointStyle: true, pointStyle: 'circle' } },
+            tooltip: {
+              backgroundColor: 'rgba(11,17,32,0.95)', titleColor: '#f0f4fc', bodyColor: '#8b9cc0',
+              borderColor: 'rgba(56,80,126,0.5)', borderWidth: 1, cornerRadius: 8,
+              callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%` }
+            },
+            annotation: { annotations: {} }
+          }
+        }
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  DD CHART
+    // ═══════════════════════════════════════════════════════════════════
+    function buildDDChart() {
+      const ctx = document.getElementById('ddCanvas').getContext('2d');
+      ddChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: [], datasets: [] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: {
+              grid: { color: 'rgba(56,80,126,0.2)' },
+              ticks: { color: '#8b9cc0', font: { family: "'JetBrains Mono'", size: 11 } },
+              title: { display: true, text: 'Distance-to-Default', color: '#5a6d94', font: { family: "'Inter'", size: 12 } }
+            },
+            x: {
+              grid: { color: 'rgba(56,80,126,0.15)' },
+              ticks: { color: '#8b9cc0', font: { family: "'JetBrains Mono'", size: 11 } }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: '#f0f4fc', font: { family: "'Inter'" }, usePointStyle: true, pointStyle: 'circle' } },
+            tooltip: { backgroundColor: 'rgba(11,17,32,0.95)', titleColor: '#f0f4fc', bodyColor: '#8b9cc0', borderColor: 'rgba(56,80,126,0.5)', borderWidth: 1, cornerRadius: 8 },
+            annotation: {
+              annotations: {
+                distressLine: {
+                  type: 'line', yMin: 1.0, yMax: 1.0,
+                  borderColor: 'rgba(245,158,11,0.6)', borderWidth: 2, borderDash: [8, 4],
+                  label: { display: true, content: 'Distress Threshold (DD=1.0)', position: 'start', backgroundColor: 'rgba(245,158,11,0.15)', color: '#f59e0b', font: { size: 10, family: "'Inter'" } }
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  HEATMAP BAR CHART
+    // ═══════════════════════════════════════════════════════════════════
+    function buildHeatmapChart() {
+      const ctx = document.getElementById('heatmapCanvas').getContext('2d');
+      const sorted = Object.entries(COMPANIES).sort((a, b) => b[1].scores[7] - a[1].scores[7]);
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sorted.map(([t, c]) => `${t} (${c.name})`),
+          datasets: [{
+            label: 'Latest Composite Risk Score (%)',
+            data: sorted.map(([, c]) => c.scores[7]),
+            backgroundColor: sorted.map(([, c]) => c.group === 'A'
+              ? 'rgba(239, 68, 68, 0.7)'
+              : 'rgba(16, 185, 129, 0.7)'),
+            borderColor: sorted.map(([, c]) => c.group === 'A' ? '#ef4444' : '#10b981'),
+            borderWidth: 1,
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          indexAxis: 'y',
+          scales: {
+            x: {
+              min: 0, max: 100,
+              grid: { color: 'rgba(56,80,126,0.2)' },
+              ticks: { color: '#8b9cc0', callback: v => v + '%', font: { family: "'JetBrains Mono'", size: 11 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: '#f0f4fc', font: { family: "'Inter'", size: 12, weight: 500 } }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(11,17,32,0.95)', titleColor: '#f0f4fc', bodyColor: '#8b9cc0',
+              borderColor: 'rgba(56,80,126,0.5)', borderWidth: 1, cornerRadius: 8,
+              callbacks: { label: ctx => `Risk Score: ${ctx.parsed.x.toFixed(1)}%` }
+            },
+            annotation: {
+              annotations: {
+                threshold60: {
+                  type: 'line', xMin: 60, xMax: 60,
+                  borderColor: 'rgba(245,158,11,0.5)', borderWidth: 2, borderDash: [6, 4],
+                  label: { display: true, content: '60% Threshold', position: 'start', backgroundColor: 'rgba(245,158,11,0.15)', color: '#f59e0b', font: { size: 10 } }
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  WARNING BAR CHART (Backtest tab)
+    // ═══════════════════════════════════════════════════════════════════
+    function buildWarningBarChart() {
+      const ctx = document.getElementById('warningBarCanvas').getContext('2d');
+      const data = [
+        { ticker: 'WE', q: 7 }, { ticker: 'RAD', q: 7 }, { ticker: 'BBBY', q: 5 },
+        { ticker: 'VNTR', q: 5 }, { ticker: 'PRTY', q: 4 }, { ticker: 'CS', q: 3 }, { ticker: 'SIVB', q: 1 }
+      ];
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: data.map(d => `${d.ticker} (${COMPANIES[d.ticker].name})`),
+          datasets: [{
+            label: 'Quarters of Advance Warning',
+            data: data.map(d => d.q),
+            backgroundColor: data.map(d => d.q >= 5 ? 'rgba(16,185,129,0.7)' : d.q >= 3 ? 'rgba(245,158,11,0.7)' : 'rgba(239,68,68,0.7)'),
+            borderRadius: 6, borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            y: { grid: { color: 'rgba(56,80,126,0.2)' }, ticks: { color: '#8b9cc0', stepSize: 1, font: { family: "'JetBrains Mono'" } }, title: { display: true, text: 'Quarters Before Collapse', color: '#5a6d94' } },
+            x: { grid: { display: false }, ticks: { color: '#f0f4fc', font: { family: "'Inter'", size: 11 } } }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: 'rgba(11,17,32,0.95)', titleColor: '#f0f4fc', bodyColor: '#8b9cc0', borderColor: 'rgba(56,80,126,0.5)', borderWidth: 1, cornerRadius: 8 },
+            annotation: {
+              annotations: {
+                avgLine: {
+                  type: 'line', yMin: 4.57, yMax: 4.57,
+                  borderColor: 'rgba(59,130,246,0.6)', borderWidth: 2, borderDash: [8, 4],
+                  label: { display: true, content: 'Avg: 4.57 Qtrs (≈13.7 mo.)', position: 'end', backgroundColor: 'rgba(59,130,246,0.15)', color: '#3b82f6', font: { size: 10 } }
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  UPDATE COMPANY VIEW
+    // ═══════════════════════════════════════════════════════════════════
+    function updateCompanyView() {
+      const ticker = document.getElementById('companySelect').value;
+      const peerTicker = document.getElementById('peerSelect').value;
+      const co = COMPANIES[ticker];
+
+      // Auto-set default peer
+      if (DEFAULT_PEERS[ticker] && peerTicker !== 'None') {
+        document.getElementById('peerSelect').value = DEFAULT_PEERS[ticker] || peerTicker;
+      }
+      const actualPeer = document.getElementById('peerSelect').value;
+
+      // KPI updates
+      const latest = co.scores[co.scores.length - 1];
+      const peak = Math.max(...co.scores);
+      const peakQ = co.quarters[co.scores.indexOf(peak)];
+      const lastDtd = co.dtd.filter(x => x !== null);
+      const dtdVal = lastDtd.length > 0 ? lastDtd[lastDtd.length - 1] : null;
+
+      document.getElementById('kpi-score').textContent = latest.toFixed(1) + '%';
+      document.getElementById('kpi-peak').textContent = peak.toFixed(1) + '%';
+      document.getElementById('kpi-peak-q').textContent = `Peak: ${peakQ}`;
+      document.getElementById('kpi-sector').textContent = co.sector;
+      document.getElementById('kpi-group').textContent = co.group === 'A' ? 'Group A (Distressed)' : 'Group B (Healthy)';
+      document.getElementById('kpi-dd').textContent = dtdVal !== null ? dtdVal.toFixed(2) : 'Delisted';
+      document.getElementById('kpi-pd').textContent = dtdVal !== null
+        ? `Implied PD: ${(100 / (1 + Math.exp(dtdVal * 1.5))).toFixed(2)}%`
+        : 'Delisted / Rescue';
+
+      const badge = document.getElementById('kpi-badge');
+      if (latest >= 70) { badge.className = 'badge badge-danger'; badge.textContent = 'HIGH DISTRESS'; }
+      else if (latest >= 40) { badge.className = 'badge badge-warn'; badge.textContent = 'MODERATE RISK'; }
+      else { badge.className = 'badge badge-safe'; badge.textContent = 'SAFE / SOLVENT'; }
+
+      // KPI value color
+      document.getElementById('kpi-score').style.color = latest >= 70 ? '#ef4444' : latest >= 40 ? '#f59e0b' : '#10b981';
+      document.getElementById('kpi-peak').style.color = peak >= 70 ? '#ef4444' : peak >= 40 ? '#f59e0b' : '#10b981';
+      document.getElementById('kpi-dd').style.color = dtdVal !== null ? (dtdVal < 1 ? '#ef4444' : dtdVal < 3 ? '#f59e0b' : '#10b981') : '#8b9cc0';
+
+      // Callout
+      const calloutEl = document.getElementById('callout-ew');
+      if (CALLOUTS[ticker]) { calloutEl.innerHTML = CALLOUTS[ticker]; calloutEl.style.display = 'block'; }
+      else { calloutEl.style.display = 'none'; }
+
+      // Chart title
+      document.getElementById('chart-title').textContent = `${co.name} (${ticker}) — Composite Risk Trajectory`;
+      document.getElementById('dd-chart-title').textContent = `${co.name} (${ticker}) — Merton Distance-to-Default`;
+
+      // ── TRAJECTORY CHART ──
+      const datasets = [{
+        label: `${co.name} (${ticker})`,
+        data: co.scores,
+        borderColor: co.group === 'A' ? '#ef4444' : '#10b981',
+        backgroundColor: co.group === 'A' ? 'rgba(239,68,68,0.08)' : 'rgba(16,185,129,0.08)',
+        borderWidth: 3, tension: 0.3, fill: true, pointRadius: 5, pointHoverRadius: 7,
+        pointBackgroundColor: co.group === 'A' ? '#ef4444' : '#10b981'
+      }];
+
+      if (actualPeer !== 'None' && COMPANIES[actualPeer]) {
+        const peer = COMPANIES[actualPeer];
+        datasets.push({
+          label: `Peer: ${peer.name} (${actualPeer})`,
+          data: peer.scores,
+          borderColor: '#3b82f6',
+          backgroundColor: 'transparent',
+          borderWidth: 2.5, borderDash: [8, 5], tension: 0.3, fill: false,
+          pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: '#3b82f6'
+        });
+      }
+
+      // Risk band annotations + collapse marker
+      const annotations = {
+        bandGreen:  { type: 'box', yMin: 0,  yMax: 40,  backgroundColor: 'rgba(16,185,129,0.05)',  borderWidth: 0 },
+        bandAmber:  { type: 'box', yMin: 40, yMax: 70,  backgroundColor: 'rgba(245,158,11,0.05)', borderWidth: 0 },
+        bandRed:    { type: 'box', yMin: 70, yMax: 100, backgroundColor: 'rgba(239,68,68,0.06)',  borderWidth: 0 },
+        line60:     { type: 'line', yMin: 60, yMax: 60, borderColor: 'rgba(245,158,11,0.35)', borderWidth: 1.5, borderDash: [6, 4] }
+      };
+
+      if (co.collapse) {
+        const colIdx = co.quarters.indexOf(co.collapse);
+        if (colIdx !== -1) {
+          annotations.collapseLine = {
+            type: 'line', xMin: colIdx, xMax: colIdx,
+            borderColor: 'rgba(239,68,68,0.7)', borderWidth: 2.5, borderDash: [4, 3],
+            label: {
+              display: true,
+              content: co.collapseLabel || 'Collapse',
+              position: 'start',
+              backgroundColor: 'rgba(239,68,68,0.15)',
+              color: '#ef4444',
+              font: { size: 11, weight: 600, family: "'Inter'" },
+              padding: 6
+            }
+          };
+        }
+      }
+
+      trajectoryChart.data.labels = co.quarters;
+      trajectoryChart.data.datasets = datasets;
+      trajectoryChart.options.plugins.annotation.annotations = annotations;
+      trajectoryChart.update();
+
+      // ── DD CHART ──
+      const ddDatasets = [{
+        label: `${co.name} DD`,
+        data: co.dtd,
+        borderColor: '#06b6d4',
+        backgroundColor: 'rgba(6,182,212,0.08)',
+        borderWidth: 3, tension: 0.3, fill: true, pointRadius: 5, pointHoverRadius: 7,
+        pointBackgroundColor: '#06b6d4', spanGaps: false
+      }];
+
+      if (actualPeer !== 'None' && COMPANIES[actualPeer]) {
+        const peer = COMPANIES[actualPeer];
+        ddDatasets.push({
+          label: `Peer: ${peer.name} DD`,
+          data: peer.dtd,
+          borderColor: '#8b5cf6',
+          backgroundColor: 'transparent',
+          borderWidth: 2, borderDash: [8, 5], tension: 0.3, fill: false,
+          pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: '#8b5cf6', spanGaps: false
+        });
+      }
+
+      const ddAnnotations = {
+        distressLine: {
+          type: 'line', yMin: 1.0, yMax: 1.0,
+          borderColor: 'rgba(245,158,11,0.6)', borderWidth: 2, borderDash: [8, 4],
+          label: { display: true, content: 'Distress Threshold (DD = 1.0)', position: 'start', backgroundColor: 'rgba(245,158,11,0.15)', color: '#f59e0b', font: { size: 10, family: "'Inter'" } }
+        }
+      };
+
+      if (co.collapse) {
+        const colIdx = co.quarters.indexOf(co.collapse);
+        if (colIdx !== -1) {
+          ddAnnotations.collapseLine = {
+            type: 'line', xMin: colIdx, xMax: colIdx,
+            borderColor: 'rgba(239,68,68,0.7)', borderWidth: 2, borderDash: [4, 3],
+            label: { display: true, content: co.collapseLabel || 'Collapse', position: 'start', backgroundColor: 'rgba(239,68,68,0.15)', color: '#ef4444', font: { size: 10, weight: 600 }, padding: 5 }
+          };
+        }
+      }
+
+      ddChart.data.labels = co.quarters;
+      ddChart.data.datasets = ddDatasets;
+      ddChart.options.plugins.annotation.annotations = ddAnnotations;
+      ddChart.update();
+
+      // ── QUARTER DROPDOWN ──
+      const qSelect = document.getElementById('quarterSelect');
+      qSelect.innerHTML = '';
+      co.quarters.forEach((q, i) => {
+        const o = document.createElement('option');
+        o.value = i; o.textContent = q;
+        qSelect.appendChild(o);
+      });
+      qSelect.value = co.quarters.length - 1;
+      renderSignals();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  SIGNAL BREAKDOWN
+    // ═══════════════════════════════════════════════════════════════════
+    function renderSignals() {
+      const ticker = document.getElementById('companySelect').value;
+      const qi = parseInt(document.getElementById('quarterSelect').value);
+      const co = COMPANIES[ticker];
+      const isBank = co.sector === 'Bank';
+
+      const labels = isBank
+        ? ['CET1 Ratio', 'Loan-to-Deposit', 'NPL Ratio', 'Net Interest Margin', 'Bank Leverage', 'Merton DD']
+        : ['Altman Z-Score', 'Debt / EBITDA', 'Interest Coverage', 'Current Ratio', 'Cash Burn ($M)', 'Merton DD'];
+
+      const values = [co.s1[qi], co.s2[qi], co.s3[qi], co.s4[qi], co.s5[qi], co.dtd[qi]];
+      const fmt = v => v === null ? 'N/A' : typeof v === 'number' ? (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(3)) : v;
+
+      const colors = values.map((v, i) => {
+        if (v === null) return '#5a6d94';
+        if (i === 5) return v < 1 ? '#ef4444' : v < 3 ? '#f59e0b' : '#10b981'; // DD
+        return '#f0f4fc';
+      });
+
+      document.getElementById('signalGrid').innerHTML = labels.map((label, i) => `
+        <div class="signal-card">
+          <div class="signal-label">${label}</div>
+          <div class="signal-value" style="color:${colors[i]}">${fmt(values[i])}</div>
+        </div>
+      `).join('');
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  RENDER KATEX MATH
+    // ═══════════════════════════════════════════════════════════════════
+    function renderMath() {
+      try {
+        katex.render(
+          'E = V_A \\, \\Phi(d_1) - D \\, e^{-rT} \\, \\Phi(d_2) \\quad ; \\quad DD = \\frac{\\ln(V_A / D) + (\\mu - \\tfrac{1}{2}\\sigma_A^2)T}{\\sigma_A \\sqrt{T}}',
+          document.getElementById('math-merton-eq'),
+          { displayMode: true, throwOnError: false }
+        );
+        katex.render(
+          'P(\\text{Default}) = \\frac{1}{1 + e^{-(\\beta_0 + \\beta_1 x_1 + \\beta_2 x_2 + \\cdots + \\beta_6 x_6)}}',
+          document.getElementById('math-logistic-eq'),
+          { displayMode: true, throwOnError: false }
+        );
+      } catch (e) {
+        document.getElementById('math-merton-eq').textContent = 'E = V_A·Φ(d₁) − D·e^{−rT}·Φ(d₂)';
+        document.getElementById('math-logistic-eq').textContent = 'P(Default) = 1 / (1 + e^{−(β₀ + β·x)})';
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  TAB SWITCHING
+    // ═══════════════════════════════════════════════════════════════════
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
