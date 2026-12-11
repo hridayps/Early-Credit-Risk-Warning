@@ -1,0 +1,97 @@
+{
+  "evaluation_protocol": "5-Fold Stratified Cross-Validation (112 quarterly observations)",
+  "models": [
+    {
+      "model_name": "Logistic Regression (Calibrated Scorecard)",
+      "role": "Primary Production Scorecard",
+      "cv_roc_auc": 0.9955,
+      "cv_accuracy": 0.9554,
+      "cv_precision": 1.0,
+      "cv_recall": 0.9107,
+      "cv_f1_score": 0.9533,
+      "cv_brier_score": 0.0677,
+      "feature_importances": {
+        "signal_1_solvency": 0.1735,
+        "signal_2_leverage": 0.2338,
+        "signal_3_coverage": 0.1392,
+        "signal_4_liquidity": 0.0152,
+        "signal_5_cashflow": 0.068,
+        "distance_to_default": 0.3704
+      }
+    },
+    {
+      "model_name": "Random Forest Classifier",
+      "role": "Non-Linear Ensemble Benchmark",
+      "cv_roc_auc": 1.0,
+      "cv_accuracy": 0.9911,
+      "cv_precision": 1.0,
+      "cv_recall": 0.9821,
+      "cv_f1_score": 0.991,
+      "cv_brier_score": 0.0081,
+      "feature_importances": {
+        "signal_1_solvency": 0.2654,
+        "signal_2_leverage": 0.0718,
+        "signal_3_coverage": 0.0795,
+        "signal_4_liquidity": 0.0133,
+        "signal_5_cashflow": 0.1749,
+        "distance_to_default": 0.3951
+      }
+    },
+    {
+      "model_name": "Gradient Boosting Classifier",
+      "role": "Boosted Decision Tree Benchmark",
+      "cv_roc_auc": 0.9962,
+      "cv_accuracy": 0.9911,
+      "cv_precision": 1.0,
+      "cv_recall": 0.9821,
+      "cv_f1_score": 0.991,
+      "cv_brier_score": 0.0089,
+      "feature_importances": {
+        "signal_1_solvency": 0.0114,
+        "signal_2_leverage": 0.0167,
+        "signal_3_coverage": 0.007,
+        "signal_4_liquidity": 0.0,
+        "signal_5_cashflow": 0.0,
+        "distance_to_default": 0.9649
+      }
+    }
+  ],
+  "risk_driver_ranking": [
+    {
+      "feature": "distance_to_default",
+      "display_name": "Merton Distance-to-Default (DD)",
+      "logistic_weight": -1.0049,
+      "normalized_importance_avg": 0.5768
+    },
+    {
+      "feature": "signal_1_solvency",
+      "display_name": "Solvency (Altman Z / CET1)",
+      "logistic_weight": -0.4707,
+      "normalized_importance_avg": 0.1501
+    },
+    {
+      "feature": "signal_2_leverage",
+      "display_name": "Leverage (Debt/EBITDA / LTD)",
+      "logistic_weight": 0.6342,
+      "normalized_importance_avg": 0.1074
+    },
+    {
+      "feature": "signal_5_cashflow",
+      "display_name": "Cash Flow / Capital Buffer (Cash Burn / Lev)",
+      "logistic_weight": -0.1844,
+      "normalized_importance_avg": 0.081
+    },
+    {
+      "feature": "signal_3_coverage",
+      "display_name": "Coverage / Asset Quality (Int Cov / NPL)",
+      "logistic_weight": -0.3776,
+      "normalized_importance_avg": 0.0752
+    },
+    {
+      "feature": "signal_4_liquidity",
+      "display_name": "Liquidity / Margin (Current Ratio / NIM)",
+      "logistic_weight": -0.0412,
+      "normalized_importance_avg": 0.0095
+    }
+  ]
+}

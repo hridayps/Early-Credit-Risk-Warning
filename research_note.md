@@ -1,21 +1,22 @@
-# Credit Risk Quantitative Modeling & Backtest Research Note
+# Early Credit Risk Warning System — Predictive Risk Analysis & Governance Research Note
 
-**Author**: Quantitative Credit Risk Research Team  
-**Date**: August 2026  
-**Subject**: Multi-Factor Accounting Ratio Signals, Merton Structural Default Models, and Logistic Risk Scoring
+**Author**: Hriday Pratap Singh  
+**Subject**: Automated Dataset Validation, Multi-Factor Financial Ratios, Merton Structural Default Models, Multi-Model Classification, & Proactive Governance Controls
 
 ---
 
 ## 1. Introduction & Research Motivation
 
-Traditional credit risk evaluation frameworks rely heavily on quarterly accounting financial ratios (e.g. Altman Z-Score, Debt/EBITDA, Interest Coverage). While highly informative for non-financial corporate distress, accounting metrics present two structural limitations in institutional risk management:
+Traditional credit risk evaluation frameworks rely heavily on quarterly accounting financial ratios (e.g. Altman Z-Score, Debt/EBITDA, Interest Coverage). While highly informative for non-financial corporate distress, accounting metrics present two structural limitations in commercial banking credit risk management:
 1. **Reporting Lag**: Financial statements are published quarterly with a 30–45 day SEC filing delay.
 2. **Bank Balance Sheet Differences**: Standard ratios (like EBITDA or Current Ratio) are unsuited for bank balance sheets, where leverage and liquidity risk are governed by regulatory capital ratios (CET1, Loan-to-Deposit Ratio, NPLs).
 
-To address these challenges, this research note presents a unified quantitative credit risk framework combining:
-- **Sector-Tailored Accounting Ratio Signals** (Non-Bank vs Bank routing)
-- **Market-Based Merton (1974) Structural Distance-to-Default (DD)**
-- **Logistic Regression Composite Risk Scoring Engine**
+To address these challenges under commercial banking standards, this framework unifies:
+- **Automated Dataset & Facility Validation** (`src/data_validator.py`) across 14 corporate & bank debt facilities
+- **Sector-Tailored Accounting Ratio Signals** (Non-Bank vs Bank routing via `src/ratio_engine.py`)
+- **Market-Based Merton (1974) Structural Distance-to-Default (DD)** (`src/distance_to_default.py`)
+- **Multi-Model Classification & Expected Loss Quantification** (`src/composite_score.py`)
+- **Proactive Threshold Monitoring, Exception Escalation & Stakeholder Commentary** (`src/governance_monitor.py`)
 
 ---
 
@@ -118,4 +119,4 @@ While Credit Suisse's accounting CET1 ratio remained above 13.0% throughout 2022
 
 The empirical backtest validates that integrating market-based Merton Distance-to-Default with sector-tailored accounting ratios provides robust advance warning of credit distress while preventing false alarms on solvent institutions.
 
-All code modules (`fetch_data.py`, `ratio_engine.py`, `distance_to_default.py`, `composite_score.py`, `backtest.py`, `run_pipeline.py`, `start.py`) and interactive dashboards are production-tested and fully reproducible.
+All code modules (`fetch_data.py`, `data_validator.py`, `ratio_engine.py`, `distance_to_default.py`, `composite_score.py`, `governance_monitor.py`, `backtest.py`, `sync_dashboard_data.py`, `run_pipeline.py`, `start.py`) and Intelligent Solution dashboards (`dashboard/app.py`, `dashboard/index.html`, `docs/index.html`) are verified and fully reproducible.
